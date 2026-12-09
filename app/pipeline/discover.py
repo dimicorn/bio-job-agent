@@ -59,6 +59,27 @@ def posting_employer(conn, job, sources):
     ).lastrowid
 
 
+def record_posting(conn, source_id, external_id, payload, digest, now, reason):
+    conn.execute(
+        """INSERT INTO raw_postings(source_id,external_id,content_hash,payload,
+        fetched_at,disposition) VALUES (?,?,?,?,?,?) ON CONFLICT(source_id,external_id,
+        content_hash) DO UPDATE SET fetched_at=excluded.fetched_at,disposition=excluded.disposition""",
+        (source_id, external_id, digest, payload, now, reason or "accepted"),
+    )
+    raw_id = conn.execute(
+        """SELECT id FROM raw_postings WHERE source_id=? AND external_id=? AND content_hash=?""",
+        (source_id, external_id, digest),
+    ).fetchone()[0]
+    if reason:
+        # A known source role changing outside the filter stops appearing immediately.
+        conn.execute(
+            """UPDATE job_sources SET eligible=0,raw_posting_id=?
+            WHERE source_id=? AND external_id=?""",
+            (raw_id, source_id, external_id),
+        )
+    return raw_id
+
+
 def discover(
     conn, profile, sources, *, timeout=20, user_agent="BioJobAgent/0.1", transport=None, pause=None
 ):
@@ -142,23 +163,11 @@ def discover(
                                 }
                             )
                         )
-                    conn.execute(
-                        """INSERT INTO raw_postings(source_id,external_id,content_hash,payload,
-                        fetched_at,disposition) VALUES (?,?,?,?,?,?) ON CONFLICT(source_id,external_id,
-                        content_hash) DO UPDATE SET fetched_at=excluded.fetched_at,disposition=excluded.disposition""",
-                        (source.id, external_id, digest, payload, now, reason or "accepted"),
+                    raw_id = record_posting(
+                        conn, source.id, external_id, payload, digest, now, reason
                     )
-                    raw_id = conn.execute(
-                        "SELECT id FROM raw_postings WHERE source_id=? AND external_id=? AND content_hash=?",
-                        (source.id, external_id, digest),
-                    ).fetchone()[0]
                     if reason:
                         counts["malformed" if reason == "malformed" else "rejected"] += 1
-                        # A known source role changing outside the filter stops appearing immediately.
-                        conn.execute(
-                            "UPDATE job_sources SET eligible=0,raw_posting_id=? WHERE source_id=? AND external_id=?",
-                            (raw_id, source.id, external_id),
-                        )
                     else:
                         owner = (
                             posting_employer(conn, job, sources)

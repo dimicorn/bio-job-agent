@@ -15,8 +15,9 @@ target_titles:
   - Scientific Lead
   - Research Leader
   - Senior Research Investigator
-# London includes Greater London boroughs. Other regions are independent switches.
+# Set uk to true for nationwide discovery. Otherwise, use the city switches.
 regions:
+  uk: false
   london: true
   slough: false
   stevenage: false

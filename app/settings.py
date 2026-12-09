@@ -73,6 +73,7 @@ Bounds = Annotated[tuple[float, float], BeforeValidator(_bounds)]
 class Search(BaseModel):
     model_config = ConfigDict(extra="forbid")
     max_posting_age_days: int | None = Field(default=7, ge=0)
+    web_search: bool = False
 
 
 class Apply(BaseModel):

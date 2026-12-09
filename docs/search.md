@@ -50,10 +50,31 @@ The job is stored with an origin marked as added by link (source `link-<employer
 ## Preferences
 
 - `config/candidate.yaml`: reviewed resume facts and evidence, resume hash, specialties, target title tokens and independent geography switches for London/Greater London, Slough, Stevenage, Uxbridge, Cambridge and Oxford. Generic scientist titles without a known level retain unknown seniority for scoring. Explicit level/role mismatches remain excluded. Research Leader and Senior Research Investigator are example related senior R&D titles; remove them for a narrower search. Associate Director / Head of Biology can be added explicitly.
-- Unknown/missing location is retained as **needs review** by default. Disable `include_unknown_location` to hide it. A country-wide UK remote listing does not prove a London workplace. Explicit non-UK countries and other locations are excluded.
+- Set `regions.uk: true` to accept jobs anywhere in the UK, including UK-wide remote postings. Unknown locations, including city-only listings where the country cannot be established, are retained as **needs review** by default. Disable `include_unknown_location` to hide them. Explicit non-UK country codes are excluded.
 - Uxbridge has its own switch even though it is in Greater London. Oxford includes Oxfordshire/Milton Park. Geography uses explicit location fields, never employer headquarters or incidental description mentions.
-- `config/sources.yaml` plus the 28-employer `firms.yaml` watchlist: only vetted commercial life-sciences employers, plus the [Biotechnology Jobs board feed](#job-board-feed), whose postings are vetted one by one. `industry_verified` must be true; academic employers, academic role titles, postdocs, PhD positions, faculty and sales roles are excluded. A PhD qualification or university collaboration **in the description** does not make an industry role academic.
+- `config/sources.yaml` and the `firms.yaml` watchlist cover vetted commercial life-sciences employers, including AI drug-discovery companies such as Isomorphic Labs, Relation, and Healx. The [Biotechnology Jobs board feed](#job-board-feed) is reviewed separately and its postings are vetted one by one. `industry_verified` must be true; academic employers, academic role titles, postdocs, PhD positions, faculty and sales roles are excluded. A PhD qualification or university collaboration **in the description** does not make an industry role academic.
 - Current preferences are reapplied when viewing/exporting stored jobs. Widening filters requires a fresh sync to admit previously rejected postings; the persistent cooldown still applies. A source's confirmed excluded update hides its previous accepted listing.
+
+## Biotech investing and equity research leads
+
+Review these London teams' pages manually for roles that use scientific training. If you find a specific vacancy, add its posting URL with `uv run bio-jobs add <url>` to review it even when the regular discovery filters would exclude it.
+
+- **Life sciences VC and company building.** Look for investment associate, scientific diligence, and venture fellowship roles. [Syncona Fellowship](https://www.synconaltd.com/sustainability/syncona-fellowship/) · [SV Health Investors biotech team](https://svhealthinvestors.com/therapeutics) · [Abingworth](https://www.abingworth.com/about)
+- **Healthcare equity research.** Look for research associate and analyst roles covering biotechnology or pharmaceuticals. [Stifel equity research](https://stifelinstitutional.com/capabilities/equity-research/) · [Stifel careers](https://www.stifel.com/careers) · [Peel Hunt healthcare and life sciences](https://www.peelhunt.com/what-we-do/healthcare-life-sciences/)
+
+## Job aggregator search keywords
+
+Enable `search.web_search: true` in `config.yaml` to run a UK-wide web search during sync, scan, watch and autopilot discovery. Web search supports the DeepSeek API with `deepseek-v4-pro` or `deepseek-flash` and uses the model and API key selected in setup. It looks for recent openings across the three areas below and checks direct ATS links from enabled, reviewed employer boards. Verified postings share the employer feed’s origin and follow the usual discovery and review filters. The `web-search` source in `run-summaries/` records LinkedIn-only results as `manual_leads` for follow-up.
+
+Use these queries for manual searches or saved alerts. Set United Kingdom in the location filter to include all UK cities and UK-wide remote listings.
+
+| Focus | Search query |
+| --- | --- |
+| AI drug discovery | ("drug discovery" OR "drug design" OR "drug repurposing") AND ("machine learning" OR "artificial intelligence" OR "computational chemistry" OR "computational biology") |
+| Biotech venture capital | ("venture capital" OR "venture creation" OR "scientific due diligence") AND (biotech OR therapeutics OR "life sciences") AND (analyst OR associate OR fellow) |
+| Healthcare equity research | ("equity research" OR "sell-side research") AND (biotech OR pharmaceuticals OR biopharma OR healthcare) AND (analyst OR associate) |
+
+If a board has a plain keyword box, try one phrase at a time, such as `machine learning drug discovery`, `life sciences investment associate`, or `biotech equity research associate`. When you find a match, open the employer's original posting and pass that URL to `uv run bio-jobs add <url>`.
 
 ## Deduplication and source availability
 

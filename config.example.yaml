@@ -56,6 +56,8 @@ analyst:
 search:
   # Set to 0 or null to disable; unknown first-sync dates remain visible.
   max_posting_age_days: 7
+  # Live web search uses the DeepSeek API model and key selected in setup.
+  web_search: false
 
 apply:
   auto_consent: false

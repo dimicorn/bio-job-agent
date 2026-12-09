@@ -15,6 +15,7 @@ class Fact(BaseModel):
 
 class Regions(BaseModel):
     model_config = ConfigDict(extra="forbid")
+    uk: bool = False
     london: bool = True
     slough: bool = False
     stevenage: bool = False
