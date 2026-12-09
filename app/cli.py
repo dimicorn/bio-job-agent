@@ -20,6 +20,7 @@ from app.console import Handler, console, fail, header, log, ok, run_summary, su
 from app.console import text as _text
 from app.db import connect, migrate
 from app.pipeline.discover import discover
+from app.pipeline.web_search import discover_web_jobs
 from app.resume import digest
 from app.settings import ROOT, Settings
 from app.sources.config import load_sources
@@ -795,6 +796,7 @@ def _run(args, cfg):
             results = discover(
                 conn, profile, sources, timeout=cfg.http_timeout, user_agent=cfg.user_agent
             )
+            results.extend(discover_web_jobs(cfg, conn, profile, sources))
             table = Table("Source", "Status", "Fetched", "Accepted", "Error")
             for row in results:
                 table.add_row(

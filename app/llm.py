@@ -400,6 +400,69 @@ def _http_error(response: httpx.Response) -> None:
     raise RuntimeError(f"LLM API returned HTTP {response.status_code}")
 
 
+def search_web[T: BaseModel](system: str, user: str, model: type[T], cfg: Settings) -> T:
+    analyst = cfg.analyst
+    if (
+        analyst.backend != "openai"
+        or (analyst.base_url or "").rstrip("/")
+        not in {"https://api.deepseek.com", "https://api.deepseek.com/v1"}
+        or analyst.model not in {"deepseek-v4-pro", "deepseek-flash"}
+    ):
+        raise ValueError("Web search requires a supported DeepSeek API model configured in setup")
+    key = cfg.secret(analyst.api_key_env)
+    if not key:
+        raise ValueError("Missing the configured DeepSeek API key")
+    tool = "web_search" if analyst.model == "deepseek-v4-pro" else "deepseek_web_search"
+    try:
+        response = httpx.post(
+            "https://api.deepseek.com/responses",
+            headers={"Authorization": f"Bearer {key}"},
+            json={
+                "model": analyst.model,
+                "reasoning": {"effort": "none"},
+                "max_output_tokens": 1536,
+                "tools": [{"type": tool}],
+                "input": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": user},
+                ],
+            },
+            timeout=cfg.analyst.timeout,
+        )
+    except httpx.TimeoutException as exc:
+        raise TimeoutError(f"DeepSeek web search timed out after {analyst.timeout:g}s") from exc
+    except httpx.RequestError as exc:
+        raise RuntimeError("Could not reach DeepSeek web search") from exc
+    _http_error(response)
+    data = response.json()
+    output = data.get("output") or []
+    if data.get("status") != "completed" or not any(
+        item.get("type") == "web_search_call" and item.get("status") == "completed"
+        for item in output
+    ):
+        raise RuntimeError("DeepSeek did not complete a web search")
+    # DeepSeek can emit progress messages before or between tool calls.
+    final_message = next((item for item in reversed(output) if item.get("type") == "message"), {})
+    text = "".join(
+        block["text"]
+        for block in final_message.get("content") or []
+        if block.get("type") == "output_text"
+    )
+    try:
+        return _parse(text, model)
+    except InvalidAnswer:
+        # The final message can wrap the answer in prose or Markdown.
+        decoder = json.JSONDecoder()
+        for start in re.finditer(r'\{\s*"', text):
+            candidate = text[start.start() :]
+            try:
+                _, end = decoder.raw_decode(candidate)
+                return _parse(candidate[:end], model)
+            except (ValueError, InvalidAnswer):
+                continue
+        raise
+
+
 def run_openai(system: str, user: str, model: type[BaseModel], cfg: Settings) -> Answer:
     a = cfg.analyst
     if not a.base_url or not a.model:

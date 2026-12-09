@@ -60,6 +60,27 @@ def test_foreign_country(profile):
 
 
 @pytest.mark.parametrize(
+    "location,country,expected",
+    [
+        ("Manchester", "GB", "uk"),
+        ("Edinburgh, Scotland", None, "uk"),
+        ("Cardiff, Wales", None, "uk"),
+        ("Belfast, Northern Ireland", None, "uk"),
+        ("Remote - United Kingdom", None, "uk"),
+        ("Oxford", None, "uk"),
+        ("Bristol", None, "unknown"),
+        ("London, Ontario", None, "outside"),
+        ("Dublin", "IE", "outside"),
+    ],
+)
+def test_uk_wide_geography(profile, sources, location, country, expected):
+    profile.regions.uk = True
+    job = posting(location=location, country=country)
+    assert geography(job, profile) == expected
+    assert exclusion(job, sources[0], profile) == ("geography" if expected == "outside" else None)
+
+
+@pytest.mark.parametrize(
     "employer,title",
     [
         ("University of London", "Principal Scientist"),

@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 from app import analyst
 from app.console import fail, header, log, ok, warn
 from app.pipeline.discover import discover, utcnow
+from app.pipeline.web_search import discover_web_jobs
 from app.resume import digest, require_reviewed
 from app.store import list_jobs
 
@@ -267,6 +268,7 @@ def run(cfg, conn, profile, sources, *, scheduled=False, output=log, **discovery
             user_agent=cfg.user_agent,
             **discovery_options,
         )
+        results.extend(discover_web_jobs(cfg, conn, profile, sources))
         scoring_error = None
         header("Score")
         try:

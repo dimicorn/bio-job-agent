@@ -62,19 +62,6 @@ def geography(job: Posting, profile: CandidateProfile) -> str:
     location = key(job.location)
     if job.country and job.country.upper() not in {"GB", "UK"}:
         return "outside"
-    if not location or location in {
-        "unknown",
-        "remote",
-        "hybrid",
-        "united kingdom",
-        "uk",
-        "england",
-    }:
-        return "unknown"
-    if not re.sub(
-        r"\b(?:remote|hybrid|on site|united kingdom|great britain|england|uk|gb)\b", "", location
-    ).strip():
-        return "unknown"
     # Do not accept London, Ontario or Cambridge, Massachusetts.
     if any(
         contains(location, x)
@@ -93,6 +80,41 @@ def geography(job: Posting, profile: CandidateProfile) -> str:
         r"\b(?:london|cambridge)\s*,\s*(?:on|ma|ct|ca)\b", job.location or "", re.IGNORECASE
     ):
         return "outside"
+    if profile.regions.uk:
+        if (
+            job.country
+            or any(
+                contains(location, label)
+                for label in (
+                    "united kingdom",
+                    "great britain",
+                    "uk",
+                    "gb",
+                    "england",
+                    "scotland",
+                    "wales",
+                    "northern ireland",
+                )
+            )
+            or any(
+                contains(location, alias)
+                for aliases in (LONDON, *OPTIONAL.values())
+                for alias in aliases
+            )
+        ):
+            return "uk"
+        # A city-only posting can still be eligible for review without a country.
+        return "unknown"
+    if (
+        not location
+        or location == "unknown"
+        or not re.sub(
+            r"\b(?:remote|hybrid|on site|united kingdom|great britain|england|uk|gb)\b",
+            "",
+            location,
+        ).strip()
+    ):
+        return "unknown"
     enabled = profile.regions.model_dump()
     # Uxbridge is intentionally independent of the Greater London switch.
     for region, aliases in OPTIONAL.items():

@@ -49,6 +49,18 @@ firms:
     review_url: https://job-boards.greenhouse.io/isomorphiclabs
     verified_on: '2026-11-15'
 
+  - name: Healx
+    ats: lever
+    token: healx
+    tier: 2
+    industry: biotech
+    employer_url: https://healx.ai/
+    evidence_url: https://healx.ai/careers/
+    industry_evidence: AI-enabled drug discovery and development for rare diseases.
+    area: Cambridge
+    review_url: https://jobs.lever.co/healx
+    verified_on: '2026-12-08'
+
   - name: bit.bio
     ats: greenhouse
     token: bitbio
